@@ -43,6 +43,8 @@ import java.util.concurrent.ConcurrentHashMap
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import org.spotube.spotube.core.ui.theming.SpotubeModPrefs
+
 import org.spotube.spotube.core.audioplayer.crossfade.CROSSFADE_HAND_OVER
 import org.spotube.spotube.core.audioplayer.crossfade.CrossfadeSupport
 import org.spotube.spotube.core.audioplayer.output.AndroidAudioOutputs
@@ -121,6 +123,11 @@ actual class AudioPlayer actual constructor(context: Any) : AudioPlayerInterface
     private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
         scope.launch {
             if (disposed) return@launch
+            if (SpotubeModPrefs.keepPlayingOnCall) {
+                isDucked = false
+                applyVolume()
+                return@launch
+            }
             when (focusChange) {
                 AudioManager.AUDIOFOCUS_GAIN -> {
                     isDucked = false
@@ -151,6 +158,7 @@ actual class AudioPlayer actual constructor(context: Any) : AudioPlayerInterface
             }
         }
     }
+
 
     private fun requestAudioFocus(): Boolean {
         val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
