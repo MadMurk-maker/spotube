@@ -1,41 +1,34 @@
 package org.spotube.spotube.modules.settings.sections
 
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.ui.platform.LocalUriHandler
-import org.spotube.spotube.modules.settings.SettingsViewModel
-import org.spotube.spotube.modules.settings.UserSettings
-import org.spotube.spotube.modules.settings.components.SettingCardItem
-import org.spotube.spotube.resources.iconsax.Iconsax
-import org.spotube.spotube.resources.iconsax.IconsaxHeart2
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.composeunstyled.Text
+import org.spotube.millennium.theme.MillenniumTheme
+import org.spotube.spotube.core.ui.theming.SpotubeModSettingsCard
 
-internal fun LazyListScope.supportSection(
-    settings: UserSettings,
-    settingsViewModel: SettingsViewModel,
-    includeHeader: Boolean = true
-) {
-    if (includeHeader) {
-        settingsSectionHeader("О приложении")
-    }
-    settingsSectionCard(
-        items = listOf(
-            {
-                val uriHandler = LocalUriHandler.current
-                SettingCardItem(
-                    title = "Автор сборки: MadMurk",
-                    subtitle = "GitHub: MadMurk-maker/spotube (на базе открытого движка Spotube, AGPLv3)",
-                    icon = {
-                        SettingsItemIcon(
-                            imageVector = Iconsax.IconsaxHeart2,
-                            contentDescription = "Автор сборки: MadMurk"
-                        )
-                    },
-                    onClick = {
-                        runCatching {
-                            uriHandler.openUri("https://github.com")
-                        }
-                    }
-                )
-            }
+@Composable
+fun SupportSection() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+    ) {
+        Text(
+            text = "О моде и авторе",
+            color = MillenniumTheme.colors.text,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
         )
-    )
+        Spacer(modifier = Modifier.height(6.dp))
+        SpotubeModSettingsCard()
+    }
 }
