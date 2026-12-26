@@ -175,7 +175,7 @@ val LocalAppTypography = staticCompositionLocalOf { AppDefaultTypography }
 val LocalAppBackground = staticCompositionLocalOf<Brush?> { null }
 @Composable
 fun Modifier.appBackground(): Modifier {
-    if (SpotubeModPrefs.useCustomGradient) {
+    if (SpotubeModPrefs.blurredCoverBg) {
         return background(buildCustomBackgroundBrush())
     }
     val brush = LocalAppBackground.current
