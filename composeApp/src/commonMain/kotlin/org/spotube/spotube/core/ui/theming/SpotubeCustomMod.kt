@@ -304,3 +304,11 @@ private fun GlassStepButton(label: String, onClick: () -> Unit) {
         Text(text = label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
+fun buildCustomBackgroundBrush(): Brush {
+    val preset = MOD_GRADIENT_PRESETS.getOrElse(SpotubeModPrefs.selectedPresetIndex) {
+        MOD_GRADIENT_PRESETS[0]
+    }
+    return Brush.verticalGradient(
+        colors = listOf(preset.topColor, preset.midColor, Color(0xFF06020D))
+    )
+}
