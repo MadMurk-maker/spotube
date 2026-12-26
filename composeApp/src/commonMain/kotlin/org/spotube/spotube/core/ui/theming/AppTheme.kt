@@ -337,3 +337,23 @@ internal fun compactModalBottomSheetTheme(): MillenniumModalBottomSheetTheme {
 
 @Composable
 fun isLightAppearance(): Boolean = MillenniumTheme.colors.background.luminance() > 0.5f
+fun buildLiquidGlassPanelBrush(): Brush {
+    val alpha = SpotubeModPrefs.glassTintAlpha.coerceIn(0.15f, 0.90f)
+    return Brush.verticalGradient(
+        colors = listOf(
+            Color.White.copy(alpha = 0.14f),
+            Color(0xFF140826).copy(alpha = alpha),
+            Color(0xFF090312).copy(alpha = (alpha + 0.15f).coerceAtMost(0.95f))
+        )
+    )
+}
+
+fun buildLiquidGlassBevelBrush(): Brush {
+    return Brush.verticalGradient(
+        colors = listOf(
+            Color.White.copy(alpha = 0.35f),
+            Color(0xFF9D4EDD).copy(alpha = 0.25f),
+            Color.White.copy(alpha = 0.06f)
+        )
+    )
+}
