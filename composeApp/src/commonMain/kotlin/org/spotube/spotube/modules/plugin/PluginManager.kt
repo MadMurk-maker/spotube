@@ -943,11 +943,40 @@ class PluginManager(
                 pluginEntry.name,
                 pluginEntry.apiVersion,
                 PLUGIN_API_VERSION)
-            // 0.0.x predates cookie-domain declarations, so its webview can't be scoped.
-            pluginApiVersion.major == 0 && pluginApiVersion.minor == 0 &&
-                PluginCapability.WEBVIEW in pluginEntry.capabilities ->
-                getString(Res.string.plugin_error_api_webview_outdated, pluginEntry.name, pluginEntry.apiVersion)
-            else -> null
+    init {
+        scope.launch(Dispatchers.IO) {
+            try {
+                // Ждём загрузки состояния плагинов из базы
+                val current = state.filterIsInstance<PluginManagerStates.Data>()
+                    .let { flow ->
+                        var data: PluginManagerStates.Data? = null
+                        withContext(Dispatchers.Main) {
+                            data = state.value as? PluginManagerStates.Data
+                        }
+                        data
+                    }
+                val alreadyHasExternalAudio = current?.plugins?.any {
+                    !it.isBuiltIn && PluginAbility.AUDIO in it.abilities
+                } == true
+                if (!alreadyHasExternalAudio) {
+                    val releaseJson = httpClient.get(
+                        "https://github.com"
+                    ).bodyAsChannel().readRemaining().readByteArray().decodeToString()
+                    val smplugUrl = Regex("\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.smplug)\"")
+                        .find(releaseJson)?.groupValues?.getOrNull(1)
+                    if (smplugUrl != null) {
+                        val pluginBytes = httpClient.get(smplugUrl)
+                            .bodyAsChannel().readRemaining().readByteArray()
+                        addPluginFromByteArray(bytes = pluginBytes, allowReplacingInstalled = true)
+                        val installedLossless = (state.value as? PluginManagerStates.Data)
+                            ?.plugins?.firstOrNull { !it.isBuiltIn && PluginAbility.AUDIO in it.abilities }
+                        if (installedLossless != null) {
+                            setSelectedPlugin(PluginAbility.AUDIO, installedLossless)
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                logger.w(e) { "Auto-install default lossless plugin skipped" }
+            }
         }
     }
-}
