@@ -1,22 +1,4 @@
-/*
- * Copyright (C) 2026 Kingkor Roy Tirtho and Spotube Contributors
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 package org.spotube.spotube.modules.settings
-
 
 import com.composeunstyled.currentWindowWidthBreakpoint
 import org.spotube.millennium.adaptive.WindowBreakpoints
@@ -44,6 +26,7 @@ import org.spotube.spotube.core.navigation.NavigationCommands
 import org.spotube.spotube.core.navigation.Routes
 import org.spotube.spotube.core.ui.component.ApplicationMainBar
 import org.spotube.spotube.core.ui.component.verticalScrollbar
+import org.spotube.spotube.core.ui.theming.SpotubeModSettingsCard
 import spotube.composeapp.generated.resources.*
 import org.spotube.spotube.modules.settings.sections.appearanceSection
 import org.spotube.spotube.modules.settings.sections.cacheSection
@@ -60,16 +43,8 @@ import org.spotube.spotube.modules.shell.LocalAppShellBottomInset
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/**
- * Minimum width of the settings content area required to show the settings as an
- * overlay dialog instead of a full-screen destination.
- */
 private val SettingsDialogMinWidth = 720.dp
 
-/**
- * On large screens settings is presented as a modal overlay so it does not sit next to
- * the main navigation sidebar. On smaller screens it stays a full-screen destination.
- */
 @Composable
 fun SettingsScreen(settingsViewModel: SettingsViewModel) {
     val navigatorCommands: NavigationCommands = koinInject()
@@ -84,7 +59,6 @@ fun SettingsScreen(settingsViewModel: SettingsViewModel) {
         }
     }
 }
-
 @Composable
 private fun CompactSettingsScreen(settingsViewModel: SettingsViewModel) {
     val navigatorCommands = koinInject<NavigationCommands>()
@@ -136,6 +110,9 @@ private fun CompactSettingsContent(
                 .align(Alignment.TopCenter)
                 .verticalScrollbar(listState),
             contentPadding = contentPadding) {
+            item(key = "spotube_mod_settings") {
+                SpotubeModSettingsCard()
+            }
             pluginsSection(
                 navigatorCommands = navigatorCommands)
             if (settings != null) {
@@ -172,7 +149,6 @@ private fun CompactSettingsContent(
                     settings = settings,
                     settingsViewModel = settingsViewModel)
             }
-            // Must stay reachable when the settings fail to load
             developersSection(navigationCommands = navigatorCommands)
         }
     }
