@@ -1,24 +1,7 @@
-/*
- * Copyright (C) 2026 Kingkor Roy Tirtho and Spotube Contributors
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 package org.spotube.spotube.modules.shell
 
-
 import org.spotube.spotube.core.ui.theming.AppIcon
+import org.spotube.spotube.core.ui.theming.SpotubeModPrefs
 import org.spotube.millennium.composables.MillenniumIconButton
 import org.spotube.millennium.composables.MillenniumIconButtonStyle
 import org.spotube.millennium.theme.millenniumSurface
@@ -40,7 +23,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-
 import org.spotube.spotube.core.ui.theming.engine.AppComponents
 import org.spotube.spotube.core.ui.theming.engine.AppSlots
 import org.spotube.spotube.core.ui.theming.engine.AppState
@@ -72,15 +54,6 @@ import org.spotube.spotube.core.audioplayer.AudioPlayerInterface
 internal val FloatingPlayerContentHeight = 64.dp
 internal val FloatingPlayerBottomBleed = 16.dp
 
-// The floating player on small screens that appears above the floating AppBottombar
-//
-// on left the album art, song title, artists grouped together
-// on right the playback controls
-// top border is actually the progress bar
-// users can skip to next or previous track by swiping left or right on the player
-//
-// the player can be expanded to the full screen by swiping up on the player, and can be collapsed
-// back to the floating player by swiping down on the player
 @Composable
 fun AppFloatingPlayer(
     modifier: Modifier = Modifier,
@@ -114,7 +87,6 @@ fun AppFloatingPlayer(
         heartButton = { PlayerHeartButton() }
     )
 }
-
 @Composable
 internal fun FloatingPlayerContent(
     playerUiState: PlayerUiState,
@@ -156,7 +128,6 @@ internal fun FloatingPlayerContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                // Only the surface extends beneath the navigation bar, not the controls.
                 .padding(bottom = FloatingPlayerBottomBleed)
         ) {
             PlayerLinearProgressBar(
@@ -190,14 +161,18 @@ internal fun FloatingPlayerContent(
                         if (coverModel != null) AsyncImage(
                             model = coverModel,
                             contentDescription = playerUiState.title,
+                            onSuccess = { SpotubeModPrefs.currentCoverPainter = it.painter },
                             modifier = Modifier
                                 .fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
-                        else AppIcon(
-                            Iconsax.IconsaxMusic, contentDescription = null,
-                            tint = art.placeholderTint, modifier = Modifier.size(art.placeholderSize)
-                        )
+                        else {
+                            SpotubeModPrefs.currentCoverPainter = null
+                            AppIcon(
+                                Iconsax.IconsaxMusic, contentDescription = null,
+                                tint = art.placeholderTint, modifier = Modifier.size(art.placeholderSize)
+                            )
+                        }
                     }
                     Column(modifier = Modifier.padding(start = art.spacing)) {
                         Text(
