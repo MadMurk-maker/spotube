@@ -1,20 +1,3 @@
-/*
- * Copyright (C) 2026 Kingkor Roy Tirtho and Spotube Contributors
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 package org.spotube.spotube.core.ui.theming
 
 import androidx.compose.foundation.background
@@ -43,16 +26,11 @@ import org.spotube.spotube.modules.settings.Theme
 import org.spotube.spotube.modules.settings.UserSettings
 import org.spotube.millennium.composables.MillenniumModalBottomSheetTheme
 import org.spotube.millennium.composables.MillenniumTooltipHost
-import org.spotube.millennium.composables.MillenniumTopAppBarTheme
-import org.spotube.millennium.composables.MillenniumTopAppBarThemeProperties
 import org.spotube.millennium.composables.defaultMillenniumModalBottomSheetTheme
-import org.spotube.millennium.composables.defaultMillenniumTopAppBarTheme
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import org.spotube.millennium.theme.MillenniumColorSchemes
 import org.spotube.millennium.theme.MillenniumColors
-import org.spotube.millennium.theme.MillenniumThemeComponents
-import org.spotube.millennium.theme.resolve
 import org.spotube.millennium.composables.LocalMillenniumIconContent
 import org.spotube.millennium.composables.LocalMillenniumIconResolver
 import org.spotube.millennium.theme.LocalMillenniumInteractionStyle
@@ -66,23 +44,11 @@ import org.spotube.spotube.core.ui.theming.engine.ThemeIcon
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.spotube.spotube.core.ui.theming.engine.LoadedTheme
 import org.spotube.spotube.core.ui.theming.engine.LocalThemeEngine
-import org.spotube.spotube.core.ui.theming.engine.ThemeAssets
 import org.spotube.spotube.core.ui.theming.engine.ThemeEngineHandle
-import org.spotube.spotube.core.ui.theming.engine.ThemeEnv
-import org.spotube.spotube.core.ui.theming.engine.compileTheme
-import org.spotube.spotube.core.ui.theming.engine.parseThemeDocument
-import org.spotube.millennium.theme.MillenniumDarkThemeComponents
-import org.spotube.millennium.theme.MillenniumLightThemeComponents
 import org.spotube.millennium.theme.MillenniumPalette
 import org.spotube.millennium.theme.MillenniumTheme
 import org.spotube.millennium.theme.MillenniumThemeConfig
 
-/**
- * Semantic color roles used across the app, resolved from the active Millennium palette.
- *
- * This is not a second palette: every role is derived from [MillenniumColors], so the
- * whole app follows the selected Millennium accent family and light/dark appearance.
- */
 @Immutable
 data class AppColors(
     val primary: Color,
@@ -115,7 +81,6 @@ data class AppColors(
     val scrim: Color
 )
 
-/** Maps Millennium's semantic palette onto the app's role names. */
 fun appColorsFrom(m: MillenniumColors): AppColors = AppColors(
     primary = m.accent,
     onPrimary = m.onAccent,
@@ -147,7 +112,6 @@ fun appColorsFrom(m: MillenniumColors): AppColors = AppColors(
     scrim = m.scrim
 )
 
-/** Named text styles used by the app, independent of Material typography. */
 @Immutable
 data class AppTypography(
     val displaySmall: TextStyle,
@@ -192,7 +156,6 @@ val AppDefaultTypography = AppTypography(
     labelSmall = style(11, 16, FontWeight.Medium)
 )
 
-/** Corner shapes used by the app. */
 @Immutable
 data class AppShapes(
     val small: Shape,
@@ -209,42 +172,31 @@ val AppDefaultShapes = AppShapes(
 val LocalAppColors =
     staticCompositionLocalOf { appColorsFrom(org.spotube.millennium.theme.MillenniumLightColors) }
 val LocalAppTypography = staticCompositionLocalOf { AppDefaultTypography }
-
-/** The theme's app-wide background brush (`tokens.app.background`), or null for the flat palette background. */
 val LocalAppBackground = staticCompositionLocalOf<Brush?> { null }
-
-/** Paints the app background: the theme's brush if it has one, else the palette background. Use it for screen-sized backdrops. */
 @Composable
 fun Modifier.appBackground(): Modifier {
+    if (SpotubeModPrefs.useCustomGradient) {
+        return background(buildCustomBackgroundBrush())
+    }
     val brush = LocalAppBackground.current
     return if (brush != null) background(brush) else background(MillenniumTheme.colors.background)
 }
-/** The theme's `tokens.app.panel` / `tokens.app.bevel` fills, or null to derive them from the palette. */
+
 @Immutable
 data class AppFills(val panel: Brush? = null, val bevel: Brush? = null)
 
 val LocalAppFills = staticCompositionLocalOf { AppFills() }
 
-/**
- * Fill for the app's own panels, cards and rows. Use it instead of Millennium's `millenniumPanelBrush`, which a theme
- * cannot reach.
- */
 @Composable
-fun appPanelBrush(): Brush = appPanelBrush(
-    MillenniumTheme.colors, !LocalMillenniumSurfaceStyle.current.glow, LocalAppFills.current.panel,
-)
+fun appPanelBrush(): Brush =
+    if (SpotubeModPrefs.liquidGlassEnabled) buildLiquidGlassPanelBrush()
+    else appPanelBrush(MillenniumTheme.colors, !LocalMillenniumSurfaceStyle.current.glow, LocalAppFills.current.panel)
 
-/** Fill for chips, icon boxes and placeholders. Use it instead of Millennium's `millenniumBevelBrush(colors)`. */
 @Composable
-fun appBevelBrush(): Brush = appBevelBrush(
-    MillenniumTheme.colors, !LocalMillenniumSurfaceStyle.current.glow, LocalAppFills.current.bevel,
-)
+fun appBevelBrush(): Brush =
+    if (SpotubeModPrefs.liquidGlassEnabled) buildLiquidGlassBevelBrush()
+    else appBevelBrush(MillenniumTheme.colors, !LocalMillenniumSurfaceStyle.current.glow, LocalAppFills.current.bevel)
 
-/**
- * Hover/press wash for rows the app draws itself, [amount] being the animated 0..0.24 level. Follows
- * `tokens.interaction`: the theme's hover/press brush when set, a flat neutral tint when lighting is off, otherwise
- * Millennium's accent gel. Null draws nothing.
- */
 @Composable
 fun appRowWash(amount: Float, pressed: Boolean): Brush? {
     if (amount <= 0f) return null
@@ -256,25 +208,16 @@ fun appRowWash(amount: Float, pressed: Boolean): Brush? {
 
 val LocalAppShapes = staticCompositionLocalOf { AppDefaultShapes }
 
-/** Reads the active app theme tokens, all backed by Millennium. */
 object AppTheme {
     val colors: AppColors @Composable get() = LocalAppColors.current
     val typography: AppTypography @Composable get() = LocalAppTypography.current
     val shapes: AppShapes @Composable get() = LocalAppShapes.current
 }
 
-/**
- * The app's single source of truth for colour, shape, type and icons.
- *
- * [precompiled] is built once per theme/palette selection (see `ThemeRuntime`), so this composable only picks the
- * light or dark half and installs it: no theme compilation happens while composing. Only themes that read live
- * context (`ctx.player.*`, `ctx.env.compact`) are re-evaluated here when that context changes.
- */
 @Composable
 fun SpotubeTheme(
     settings: UserSettings,
     precompiled: PrecompiledTheme,
-    /** Live app facts exposed to JSON themes as `ctx.*`; ignored by themes that don't read them. */
     liveContext: Map<String, Any?> = emptyMap(),
     content: @Composable () -> Unit
 ) {
@@ -286,7 +229,6 @@ fun SpotubeTheme(
     val palette = precompiled.palette
 
     val needsEnv = precompiled.needsLiveContext || precompiled.usesItemContext
-    // Window width is only read when a theme actually depends on it, so resizing doesn't touch the theme otherwise.
     val compact = if (needsEnv) {
         val windowWidthDp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
         windowWidthDp < 600.dp
@@ -319,7 +261,6 @@ fun SpotubeTheme(
     }
 }
 
-/** Convenience for previews and tests: compiles [theme] once (remembered) and applies it. */
 @Composable
 fun SpotubeTheme(
     settings: UserSettings,
@@ -331,7 +272,6 @@ fun SpotubeTheme(
     SpotubeTheme(settings, precompiled, liveContext, content)
 }
 
-/** Installs [compiled] as Millennium's config plus the app's own colour, type, shape and icon tokens. */
 @Composable
 private fun InstallCompiledTheme(
     compiled: CompiledTheme,
@@ -339,7 +279,6 @@ private fun InstallCompiledTheme(
     palette: MillenniumPalette,
     content: @Composable () -> Unit,
 ) {
-    // The compiled appearance fills every slot: only the active one is ever read.
     val config = remember(compiled, dark, palette) {
         val c = compiled.colors
         MillenniumThemeConfig(
@@ -373,7 +312,6 @@ private fun InstallCompiledTheme(
             LocalMillenniumSurfaceStyle provides compiled.surface,
             LocalAppBackground provides compiled.appBackground,
             LocalAppFills provides fills,
-            // Icons drawn inside Millennium components (sidebar, icon buttons, ticks) go through this.
             LocalMillenniumIconResolver provides iconResolver,
             LocalMillenniumIconContent provides iconContent,
             content = content
@@ -381,7 +319,6 @@ private fun InstallCompiledTheme(
     }
 }
 
-/** Library default is 24dp padding + 16dp spacing, which is far too roomy on phones. */
 internal fun compactModalBottomSheetTheme(): MillenniumModalBottomSheetTheme {
     val padding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 8.dp)
     fun org.spotube.millennium.composables.MillenniumModalBottomSheetThemeProperties.compact() =
@@ -398,6 +335,5 @@ internal fun compactModalBottomSheetTheme(): MillenniumModalBottomSheetTheme {
             error = states.error.compact()))
 }
 
-/** Whether the active Millennium appearance is light. */
 @Composable
 fun isLightAppearance(): Boolean = MillenniumTheme.colors.background.luminance() > 0.5f
