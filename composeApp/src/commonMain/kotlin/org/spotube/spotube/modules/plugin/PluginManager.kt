@@ -17,6 +17,7 @@
 
 package org.spotube.spotube.modules.plugin
 
+import io.ktor.client.request.header
 import org.spotube.spotube.core.network.HttpClientFactory
 import org.spotube.spotube.core.db.Database
 import org.spotube.spotube.core.db.DatabaseKeys
