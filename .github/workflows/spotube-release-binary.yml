@@ -108,7 +108,7 @@ jobs:
           if [ "${{ inputs.release_type }}" = "nightly" ]; then
             ./gradlew :composeApp:assembleNightlyRelease -Pnightly=true -PbuildNumber=${{ github.run_number }}
           else
-            ./gradlew :composeApp:assembleStableRelease
+            ./gradlew :composeApp:assembleStableDebug
           fi
 
       - name: Rename APK
