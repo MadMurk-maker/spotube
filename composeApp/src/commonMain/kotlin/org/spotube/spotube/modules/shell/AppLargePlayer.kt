@@ -1,22 +1,4 @@
-/*
- * Copyright (C) 2026 Kingkor Roy Tirtho and Spotube Contributors
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
-
 package org.spotube.spotube.modules.shell
-
 
 import org.spotube.millennium.composables.MillenniumDropdownMenuItem
 import org.spotube.spotube.resources.iconsax.IconsaxCd
@@ -73,6 +55,7 @@ import org.spotube.spotube.core.jam.JamRole
 import org.spotube.spotube.core.jam.JamRoomService
 import org.spotube.spotube.core.navigation.NavigationCommands
 import org.spotube.spotube.core.navigation.Routes
+import org.spotube.spotube.core.ui.theming.SpotubeModPrefs
 import org.spotube.spotube.core.ui.theming.engine.AppComponents
 import org.spotube.spotube.core.ui.theming.engine.AppState
 import org.spotube.spotube.core.ui.theming.engine.PlayersSlots
@@ -133,15 +116,6 @@ import spotube.composeapp.generated.resources.player_seek_label
 import spotube.composeapp.generated.resources.player_unmute_content_description
 import spotube.composeapp.generated.resources.player_volume_label
 import spotube.composeapp.generated.resources.queue_title
-
-// The main player on large screens shown at the bottom of the screen permanently. It should be
-// below the sidebar. And should be similarly give a floating vibe with a translucent background
-// just like the AppBottombar.
-// 
-// On the left it contains the album art, song title, artists and like btn grouped together
-// On the center it contains the playback controls and the progress bar
-// On the right it contains the queue btn, download button btn, alternative track source button
-// and three dots for options grouped together and below these buttons the volume slider will be shown
 @Composable
 fun AppLargePlayer(
     modifier: Modifier = Modifier,
@@ -160,7 +134,6 @@ fun AppLargePlayer(
         .map { it == JamRole.Guest }
         .collectAsStateWithLifecycle(initialValue = false)
     val scope = rememberCoroutineScope()
-    // What the player shows: during a crossfade's first half, still the outgoing track.
     val currentEntry = playerUiState.currentQueueEntry
     val currentTrack = (currentEntry as? QueueEntry.StreamingTrack)?.track
     val playerOptionsUiState by playerOptionsViewModel.uiState.collectAsStateWithLifecycle()
@@ -173,6 +146,12 @@ fun AppLargePlayer(
     LaunchedEffect(playerUiState.volume) {
         if (playerUiState.volume > 0f) {
             lastNonZeroVolume = playerUiState.volume
+        }
+    }
+
+    LaunchedEffect(coverModel) {
+        if (coverModel == null) {
+            SpotubeModPrefs.currentCoverPainter = null
         }
     }
 
@@ -206,8 +185,6 @@ fun AppLargePlayer(
         scope.launch { audioPlayer.loop(playerUiState.loopState.next()) }
     }
 
-    // A translucent tint (not near-opaque) so the blurred art behind still reads through, and
-    // the material's watery caustics sit on top of it.
     val root = AppComponents.slot(PlayersSlots.LargePlayerRoot)[AppState.Default]
     val art = AppComponents.slot(PlayersSlots.LargePlayerArtwork)[AppState.Default]
     val info = AppComponents.slot(PlayersSlots.LargePlayerInfo)[AppState.Default]
@@ -226,13 +203,10 @@ fun AppLargePlayer(
             }
         }
         Box(Modifier.fillMaxWidth()) {
-            // The dock is laid out below the page, so its backdrop only needs the app
-            // background. Capturing the sibling page kept a second record of the whole viewport.
             Box(Modifier.matchParentSize()
                 .hazeBlur(
                     input = HazeInput.Content,
                     style = playerBlurStyle,
-                    // Broad, tinted blur does not need a near-full-resolution capture.
                     performanceMode = if (root.blurRadius >= 16.dp) HazePerformanceMode.Performance else null,
                 )
                 .appBackground())
@@ -256,6 +230,7 @@ fun AppLargePlayer(
                         AsyncImage(
                             model = coverModel,
                             contentDescription = playerUiState.title,
+                            onSuccess = { SpotubeModPrefs.currentCoverPainter = it.painter },
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop
                         )
@@ -283,7 +258,6 @@ fun AppLargePlayer(
                     Spacer(modifier = Modifier.width(info.heartSpacing))
                     PlayerHeartButton()
                 }
-
                 Column(
                     modifier = Modifier.weight(1.1f),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -353,7 +327,6 @@ fun AppLargePlayer(
                         }
                     }
                 }
-
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.End
@@ -488,7 +461,6 @@ fun AppLargePlayer(
             }
         }
     }
-
 }
 
 @Composable
@@ -500,7 +472,6 @@ private fun LargePlayerTimeline(
     onSeek: (Duration) -> Unit,
     nowPlaying: NowPlayingDisplay = koinInject()
 ) {
-    // Position ticks should invalidate the timeline, not the artwork and transport controls.
     val position by nowPlaying.position.collectAsStateWithLifecycle()
     val bufferingPosition by audioPlayer.bufferingPositionFlow.collectAsStateWithLifecycle()
     val playerState by audioPlayer.playerStateFlow.collectAsStateWithLifecycle()
