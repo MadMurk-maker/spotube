@@ -918,7 +918,6 @@ class PluginManager(
             throw IllegalArgumentException(error)
         }
     }
-
     private suspend fun getPluginApiCompatibilityError(pluginEntry: PluginEntry): String? {
         val pluginApiVersion = parseSemVerOrNull(pluginEntry.apiVersion)
             ?: return getString(
@@ -943,30 +942,31 @@ class PluginManager(
                 pluginEntry.name,
                 pluginEntry.apiVersion,
                 PLUGIN_API_VERSION)
+            else -> null
+        }
+    }
+
     init {
         scope.launch(Dispatchers.IO) {
             try {
-                // Ждём загрузки состояния плагинов из базы
-                val current = state.filterIsInstance<PluginManagerStates.Data>()
-                    .let { flow ->
-                        var data: PluginManagerStates.Data? = null
-                        withContext(Dispatchers.Main) {
-                            data = state.value as? PluginManagerStates.Data
-                        }
-                        data
-                    }
+                kotlinx.coroutines.delay(2500)
+                val current = state.value as? PluginManagerStates.Data
                 val alreadyHasExternalAudio = current?.plugins?.any {
                     !it.isBuiltIn && PluginAbility.AUDIO in it.abilities
                 } == true
                 if (!alreadyHasExternalAudio) {
                     val releaseJson = httpClient.get(
                         "https://github.com"
-                    ).bodyAsChannel().readRemaining().readByteArray().decodeToString()
+                    ) {
+                        header("Accept", "application/vnd.github+json")
+                        header("User-Agent", "Spotube-Mod-Client")
+                    }.bodyAsChannel().readRemaining().readByteArray().decodeToString()
                     val smplugUrl = Regex("\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.smplug)\"")
                         .find(releaseJson)?.groupValues?.getOrNull(1)
                     if (smplugUrl != null) {
-                        val pluginBytes = httpClient.get(smplugUrl)
-                            .bodyAsChannel().readRemaining().readByteArray()
+                        val pluginBytes = httpClient.get(smplugUrl) {
+                            header("User-Agent", "Spotube-Mod-Client")
+                        }.bodyAsChannel().readRemaining().readByteArray()
                         addPluginFromByteArray(bytes = pluginBytes, allowReplacingInstalled = true)
                         val installedLossless = (state.value as? PluginManagerStates.Data)
                             ?.plugins?.firstOrNull { !it.isBuiltIn && PluginAbility.AUDIO in it.abilities }
@@ -980,3 +980,5 @@ class PluginManager(
             }
         }
     }
+}
+
